@@ -1,0 +1,208 @@
+/**
+ * LBracing Ops — design tokens.
+ *
+ * The single source of truth for colour, type, space, radius, elevation and
+ * motion. Nothing in a component should carry a raw hex, a raw pixel radius or
+ * a raw duration; if a value is needed and is not here, it belongs here first.
+ *
+ * Every colour pair below was measured against WCAG 2.2 before being written
+ * down — the ratios in the comments are real, not aspirational.
+ */
+
+@theme {
+  /* ---------------------------------------------------------------------
+   * Neutral ramp
+   *
+   * A cool near-black console. Four surfaces rather than three, because a
+   * board this dense needs a step for "raised but not interactive" and
+   * another for hover/popover, and eyeballing the difference between two
+   * greys at 2am is not a design system.
+   * ------------------------------------------------------------------- */
+  --color-ops-bg: #07080b; /* page */
+  --color-ops-surface: #0e1116; /* cards, panels          text 16.2:1 */
+  --color-ops-raised: #161b23; /* inset rows, active nav  text 14.8:1 */
+  --color-ops-elevated: #1d232d; /* hover, popovers       text 13.6:1 */
+
+  /* Lines. `line` and `border` are decorative separators — the surfaces they
+   * divide already differ, so they are exempt from 1.4.11. `control` is the
+   * one that has to carry an input's boundary on its own, so it clears 3:1
+   * against every surface above (3.26:1 at worst, on `raised`). */
+  --color-ops-line: #1a2029;
+  --color-ops-border: #232a34;
+  --color-ops-strong: #333c4a;
+  --color-ops-control: #626c7c;
+
+  /* Text. `dim` is for disabled and for genuinely tertiary metadata. It clears
+   * AA on every surface a real string sits on, because "hours on screen" and
+   * "greyed out to the point of unreadable" do not go together — it started a
+   * shade darker and an audit of the live board caught it at 4.40. */
+  --color-ops-dim: #7a8494; /*  5.30 on bg · 5.00 on surface · 4.57 on raised */
+  --color-ops-muted: #96a1b2; /*  7.24:1 on surface */
+  --color-ops-text: #e9eef6; /* 16.23:1 on surface */
+
+  /* Focus. Deliberately a bright neutral rather than a brand or status hue:
+   * a ring must never be mistakable for "this thing is red / dispatched /
+   * live". 16.2:1 on surface. */
+  --color-ops-ring: #e9eef6;
+
+  /* ---------------------------------------------------------------------
+   * Brand + semantic hues
+   *
+   * Unchanged from the original board — these are the colours the team
+   * already reads at a glance, and `lib/constants.ts` is their source of
+   * truth for incident and status data. What is new is a `-fg` variant for
+   * each: the base hue is only safe as a dot, a rule or a map stroke (all
+   * ≥4:1 as non-text), while text needs the lifted variant.
+   *
+   * `-fg` values are `color-mix(in oklab, <base> 76%, white)` rounded to hex,
+   * which is exactly what `tone()` computes at runtime for the data-driven
+   * colours. Worst measured pair is crash at 5.43:1 on its own tint.
+   * ------------------------------------------------------------------- */
+  --color-ops-accent: #ff2d55;
+  --color-ops-accent-fg: #ff717d;
+
+  --color-sc: #f5c518;
+  --color-sc-fg: #f8d46d;
+
+  --color-medical: #ef3b3b;
+  --color-medical-fg: #fa756c;
+
+  --color-tow: #f5811f;
+  --color-tow-fg: #fba165;
+
+  --color-marshal: #3b82f6;
+  --color-marshal-fg: #6ca2fb;
+
+  --color-clear: #22c55e;
+  --color-clear-fg: #6fd486;
+
+  /* ---------------------------------------------------------------------
+   * Type
+   *
+   * Inter for the interface, JetBrains Mono for anything that is a value
+   * rather than a word — call numbers, elapsed time, pin coordinates. On a
+   * board where "#41" and "#14" mean different people driving to different
+   * corners, digits that hold their column are not a nicety.
+   *
+   * `2xs` exists so that 10px and 11px one-offs have somewhere to go. It is
+   * the floor: nothing in this app should be smaller.
+   * ------------------------------------------------------------------- */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-mono-jb), ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  --text-2xs: 0.6875rem; /* 11 */
+  --text-2xs--line-height: 1rem; /* 16 */
+  --text-xs: 0.75rem; /* 12 */
+  --text-xs--line-height: 1.125rem; /* 18 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-sm--line-height: 1.3125rem; /* 21 — 1.5 */
+  --text-base: 1rem; /* 16 */
+  --text-base--line-height: 1.5rem; /* 24 — 1.5 */
+  --text-lg: 1.125rem; /* 18 */
+  --text-lg--line-height: 1.5rem; /* 24 */
+  --text-xl: 1.375rem; /* 22 */
+  --text-xl--line-height: 1.75rem; /* 28 */
+  --text-2xl: 1.75rem; /* 28 */
+  --text-2xl--line-height: 2.125rem; /* 34 */
+  --text-3xl: 2.125rem; /* 34 */
+  --text-3xl--line-height: 2.5rem; /* 40 */
+
+  --tracking-tighter: -0.03em;
+  --tracking-tight: -0.015em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.08em;
+  --tracking-widest: 0.14em;
+
+  /* ---------------------------------------------------------------------
+   * Radius
+   *
+   * Five steps, each with a job: xs for inline tags, sm for chips and inputs,
+   * md for buttons, lg for cards, xl for sheets and modals. Redefining these
+   * retunes every existing `rounded-*` in the app at once, which is the point
+   * — the old code mixed `rounded`, `-md`, `-lg`, `-xl` and `-2xl` with no
+   * rule behind the choice.
+   * ------------------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+
+  /* ---------------------------------------------------------------------
+   * Elevation
+   *
+   * Flat by default. Shadow is reserved for things that genuinely float over
+   * the board — dropdowns, modals, the dispatch alert — so that when
+   * something does lift, it means something. On a background this dark a ring
+   * of light does more work than a blur, hence the hairline in each.
+   * ------------------------------------------------------------------- */
+  --shadow-raised: 0 1px 0 0 rgb(255 255 255 / 0.04) inset;
+  --shadow-popover: 0 0 0 1px rgb(0 0 0 / 0.6), 0 8px 24px -6px rgb(0 0 0 / 0.7);
+  --shadow-modal: 0 0 0 1px rgb(0 0 0 / 0.7), 0 24px 64px -12px rgb(0 0 0 / 0.85);
+  --shadow-alert: 0 0 0 1px rgb(0 0 0 / 0.7), 0 -8px 40px -8px rgb(0 0 0 / 0.9);
+
+  /* ---------------------------------------------------------------------
+   * Motion
+   *
+   * Short and unshowy. A dispatcher taps the same button forty times an hour;
+   * anything with a flourish becomes forty flourishes. `fast` is for state
+   * echo on a control the finger is already on, `base` for anything that
+   * moves or resizes, `slow` only for a surface entering the screen.
+   *
+   * All of it is switched off wholesale under prefers-reduced-motion in
+   * globals.css.
+   * ------------------------------------------------------------------- */
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-quad: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --animate-pulse-slow: pulse-slow 2.4s var(--ease-in-out-quad) infinite;
+
+  @keyframes pulse-slow {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+
+/**
+ * Values that are not Tailwind namespaces — read directly in components and in
+ * the base layer.
+ */
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+
+  /* How far down the sticky header reaches: the brand row, the tab strip and
+   * the race banner, all of which are fixed-height and none of which wrap.
+   * Anything that sticks *below* the header offsets by this, so the units panel
+   * does not slide under the blur when the board scrolls.
+   *
+   * A few pixels generous on purpose — when there is no race yet the banner is
+   * absent and this leaves a small gap, which is the harmless direction to be
+   * wrong in. */
+  --header-h: 156px;
+
+  /* Every interactive surface is at least this tall. 44px is the Apple HIG
+   * floor and this board is used on a phone in a pit lane. */
+  --tap: 44px;
+  --tap-sm: 36px; /* pointer-only affordances that sit inside a 44px row */
+
+  /* The scrim behind a modal. Measured against the board's own surfaces
+   * rather than guessed, so foreground text keeps its ratio either way. */
+  --scrim: rgb(3 4 6 / 0.72);
+
+  /* Layer order, named once so no component invents its own number.
+   * Mirrors the z-* utilities already in use. */
+  --z-sticky: 20; /* quick deploy bar */
+  --z-header: 30; /* app header + nav */
+  --z-modal: 50; /* dialogs, toasts */
+  --z-alert: 60; /* you-are-dispatched — above everything, always */
+}

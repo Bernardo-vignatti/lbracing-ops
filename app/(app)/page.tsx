@@ -5,6 +5,7 @@ import { useOps } from "@/components/OpsProvider";
 import { CallCard } from "@/components/CallCard";
 import { UnitsPanel } from "@/components/UnitsPanel";
 import { QuickDeployBar } from "@/components/QuickDeployBar";
+import { EmptyState, SectionHeader, Skeleton } from "@/components/ui/Surface";
 
 export default function DispatchPage() {
   const { activeCalls, ready, canDispatch } = useOps();
@@ -20,44 +21,36 @@ export default function DispatchPage() {
 
   return (
     <div
-      className={`grid gap-4 md:grid-cols-[1fr_300px] md:pb-4 ${
+      className={`grid gap-4 md:grid-cols-[minmax(0,1fr)_300px] md:pb-4 lg:gap-5 lg:grid-cols-[minmax(0,1fr)_340px] ${
         canDispatch ? "pb-28" : "pb-4"
       }`}
     >
       <div className="min-w-0">
         {canDispatch && (
-          <div className="mb-3 hidden md:block">
+          <div className="mb-4 hidden md:block">
             <QuickDeployBar />
           </div>
         )}
 
-        <div className="mb-2 flex items-baseline justify-between px-1">
-          <h1 className="text-sm font-bold uppercase tracking-wider text-ops-muted">
-            Active Calls
-          </h1>
-          <span className="text-sm tabular-nums text-ops-muted">
-            {activeCalls.length}
-          </span>
+        <div className="mb-2">
+          <SectionHeader title="Active Calls" count={activeCalls.length} />
         </div>
 
         {!ready ? (
           <div className="space-y-2">
             {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-[68px] animate-pulse rounded-2xl border border-ops-border bg-ops-surface"
-              />
+              <Skeleton key={i} className="h-[76px]" />
             ))}
           </div>
         ) : activeCalls.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-ops-border py-12 text-center">
-            <p className="text-sm font-semibold text-ops-muted">Board clear</p>
-            <p className="mt-1 text-xs text-ops-muted">
-              {canDispatch
+          <EmptyState
+            title="Board clear"
+            hint={
+              canDispatch
                 ? "Use a Quick Deploy button to open a call."
-                : "Nothing active. Calls will appear here as race control opens them."}
-            </p>
-          </div>
+                : "Nothing active. Calls will appear here as race control opens them."
+            }
+          />
         ) : (
           <div className="space-y-2">
             {activeCalls.map((call) => (

@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Wordmark } from "@/components/Wordmark";
 import { SignOutButton } from "@/components/SignOutButton";
+import { Panel } from "@/components/ui/Surface";
+import { HourglassIcon } from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +29,11 @@ export default async function PendingPage() {
       <div className="w-full max-w-sm text-center">
         <Wordmark size="lg" />
 
-        <div className="mt-8 rounded-2xl border border-ops-border bg-ops-surface p-6">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-sc/15 text-2xl">
-            ⏳
+        <Panel className="mt-8 p-6">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full border border-sc/30 bg-sc/10 text-sc-fg">
+            <HourglassIcon size={24} />
           </div>
-          <h1 className="text-lg font-bold">Awaiting approval</h1>
+          <h1 className="text-lg font-bold tracking-tight">Awaiting approval</h1>
           <p className="mt-2 text-sm leading-relaxed text-ops-muted">
             Your account was created{profile?.display_name ? `, ${profile.display_name}` : ""}.
             An admin needs to assign you to a team before you can see the
@@ -39,9 +41,9 @@ export default async function PendingPage() {
           </p>
 
           <div className="mt-6">
-            <SignOutButton className="w-full rounded-xl border border-ops-border py-3 text-sm font-semibold text-ops-muted transition hover:text-ops-text" />
+            <SignOutButton className="w-full" />
           </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

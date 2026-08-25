@@ -4,6 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { MapCanvas } from "./map/MapCanvas";
 import { useOps } from "./OpsProvider";
+import { Button } from "./ui/Button";
+import { FieldLabel, Input } from "./ui/Field";
+import { Skeleton } from "./ui/Surface";
+import { MapIcon } from "./ui/icons";
 import { COMMON_LOCATIONS } from "@/lib/constants";
 import { gridRef, nearestMarker } from "@/lib/map";
 import type { MapPoint } from "@/lib/types";
@@ -60,59 +64,63 @@ export function LocationPicker({
 
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ops-muted">
-        Location
-      </label>
-      <input
+      <FieldLabel>Location</FieldLabel>
+      <Input
         value={value}
         onChange={(e) => onChange(e.target.value, null)}
         placeholder="e.g. Turn 3, Pit Exit, Bay Harbor Bridge"
-        className="w-full rounded-xl border border-ops-border bg-ops-bg px-3.5 py-3 text-base outline-none transition focus:border-ops-accent"
       />
 
       <div className="mt-2 flex flex-wrap gap-1.5">
         {suggestions.map((l) => (
-          <button
+          <Button
             key={l}
-            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => pickByName(l)}
-            className="rounded-lg border border-ops-border bg-ops-raised px-2.5 py-1.5 text-xs font-medium text-ops-muted transition active:scale-95 hover:text-ops-text"
+            className={
+              l === value ? "border-clear/50 bg-clear/10 text-clear-fg" : undefined
+            }
           >
             {l}
-          </button>
+          </Button>
         ))}
       </div>
 
       <div className="mt-3">
         {!showMap ? (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="block"
             onClick={() => setShowMap(true)}
-            className="w-full rounded-xl border border-ops-border py-2.5 text-sm font-semibold text-ops-muted transition hover:text-ops-text"
           >
-            🗺️ Pick on track map
-          </button>
+            <MapIcon size={18} />
+            Pick on track map
+          </Button>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-ops-border">
-            <div className="flex items-center justify-between gap-2 border-b border-ops-border bg-ops-raised px-3 py-2">
+          <div className="overflow-hidden rounded-md border border-ops-border">
+            <div className="flex items-center justify-between gap-2 border-b border-ops-line bg-ops-raised px-3 py-2">
               <span className="min-w-0 truncate text-xs text-ops-muted">
                 {selected ? (
-                  <span className="font-semibold text-clear">{selected.name}</span>
+                  <span className="font-semibold text-clear-fg">
+                    {selected.name}
+                  </span>
                 ) : (
                   `Tap a pin, or anywhere on ${activeTrack?.name ?? "the track"}.`
                 )}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setShowMap(false)}
-                className="shrink-0 text-xs font-semibold text-ops-accent"
+                className="-mr-1.5 shrink-0 text-ops-accent-fg hover:text-ops-accent-fg"
               >
                 Hide
-              </button>
+              </Button>
             </div>
 
             {!ready ? (
-              <div className="h-[38dvh] animate-pulse bg-ops-bg" />
+              <Skeleton className="h-[38dvh] rounded-none border-0" />
             ) : !activeTrack ? (
               <div className="p-4 text-center">
                 <p className="text-sm text-ops-muted">
@@ -121,7 +129,10 @@ export function LocationPicker({
                 {canDispatch && (
                   <Link
                     href="/map"
-                    className="mt-3 inline-block rounded-xl bg-ops-raised px-4 py-2.5 text-sm font-semibold"
+                    className="mt-3 inline-flex min-h-11 items-center justify-center
+                      rounded-md border border-ops-border bg-ops-raised px-4 text-sm
+                      font-semibold transition-ui
+                      hover:border-ops-strong hover:bg-ops-elevated"
                   >
                     Open Map Editor
                   </Link>

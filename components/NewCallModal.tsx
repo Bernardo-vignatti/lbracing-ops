@@ -4,8 +4,12 @@ import { useState } from "react";
 import { Modal } from "./Modal";
 import { LocationPicker } from "./LocationPicker";
 import { useOps } from "./OpsProvider";
+import { Button } from "./ui/Button";
+import { ToggleChip } from "./ui/Chip";
+import { Field, FieldLabel, Textarea } from "./ui/Field";
 import { INCIDENT_TYPES } from "@/lib/constants";
 import { unitName } from "@/lib/format";
+import { HUE, tone } from "@/lib/tone";
 import type { IncidentType, MapPoint } from "@/lib/types";
 
 export function NewCallModal({
@@ -47,37 +51,34 @@ export function NewCallModal({
   return (
     <Modal title="New Call" onClose={onClose}>
       <div className="space-y-4 p-4">
+        {/* The banner restates the type in full while the chips below stay
+            abbreviated — it is the sheet's subject line, and it tracks the
+            chips live so a mis-tap is obvious before Confirm is reached. */}
         <div
-          className="rounded-xl px-4 py-3 font-black tracking-tight"
-          style={{ background: `${meta.color}1f`, color: meta.color }}
+          className="rounded-md border-l-4 px-4 py-3 text-base font-black tracking-tight"
+          style={{
+            ...tone(meta.color),
+            background: "var(--tone-tint)",
+            borderColor: "var(--tone)",
+            color: "var(--tone-fg)",
+          }}
         >
           {meta.label}
         </div>
 
         <div>
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ops-muted">
-            Incident type
-          </span>
+          <FieldLabel>Incident type</FieldLabel>
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(INCIDENT_TYPES) as IncidentType[]).map((t) => (
-              <button
+              <ToggleChip
                 key={t}
-                type="button"
+                size="sm"
+                selected={t === type}
+                tone={INCIDENT_TYPES[t].color}
                 onClick={() => setType(t)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition active:scale-95 ${
-                  t === type ? "" : "border border-ops-border text-ops-muted"
-                }`}
-                style={
-                  t === type
-                    ? {
-                        background: `${INCIDENT_TYPES[t].color}26`,
-                        color: INCIDENT_TYPES[t].color,
-                      }
-                    : undefined
-                }
               >
                 {INCIDENT_TYPES[t].short}
-              </button>
+              </ToggleChip>
             ))}
           </div>
         </div>
@@ -91,59 +92,56 @@ export function NewCallModal({
         />
 
         <div>
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ops-muted">
+          <FieldLabel>
             Assign units{" "}
             {selected.length > 0 && (
-              <span className="text-ops-accent">({selected.length})</span>
+              <span className="text-ops-accent-fg">({selected.length})</span>
             )}
-          </span>
+          </FieldLabel>
           {available.length === 0 ? (
-            <p className="rounded-xl border border-ops-border bg-ops-bg px-3.5 py-3 text-sm text-ops-muted">
+            <p className="rounded-sm border border-ops-border bg-ops-bg px-3.5 py-3 text-sm leading-relaxed text-ops-muted">
               No units available. You can create the call now and assign later.
             </p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {available.map((p) => (
-                <button
+                <ToggleChip
                   key={p.id}
-                  type="button"
+                  selected={selected.includes(p.id)}
+                  tone={HUE.success}
                   onClick={() => toggle(p.id)}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 ${
-                    selected.includes(p.id)
-                      ? "bg-clear/20 text-clear"
-                      : "border border-ops-border text-ops-muted"
-                  }`}
                 >
                   {unitName(p)}
-                </button>
+                </ToggleChip>
               ))}
             </div>
           )}
         </div>
 
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ops-muted">
-            Notes (optional)
-          </span>
-          <textarea
+        <Field label="Notes (optional)">
+          <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder="Car #14 stopped on racing line"
-            className="w-full resize-none rounded-xl border border-ops-border bg-ops-bg px-3.5 py-3 text-base outline-none transition focus:border-ops-accent"
           />
-        </label>
+        </Field>
       </div>
 
-      <div className="sticky bottom-0 border-t border-ops-border bg-ops-surface p-4 pb-safe">
-        <button
+      <div className="sticky bottom-0 border-t border-ops-line bg-ops-surface p-4 pb-safe">
+        {/* `toneSolid` picks its own ink by luminance. The old button hardcoded
+            black, which fails AA on crash red — the one incident hue dark
+            enough to need white. */}
+        <Button
+          variant="toneSolid"
+          tone={meta.color}
+          size="block"
           onClick={confirm}
           disabled={busy}
-          className="w-full rounded-xl py-3.5 text-base font-black text-black transition active:scale-[0.98] disabled:opacity-50"
-          style={{ background: meta.color }}
+          className="text-base font-black"
         >
           {busy ? "Dispatching…" : "Confirm Dispatch"}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

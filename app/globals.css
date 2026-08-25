@@ -1,33 +1,144 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-@theme {
-  --color-ops-bg: #08090c;
-  --color-ops-surface: #101318;
-  --color-ops-raised: #171b22;
-  --color-ops-border: #262c36;
-  --color-ops-muted: #8b93a3;
-  --color-ops-text: #e8ecf3;
-  --color-ops-accent: #ff2d55;
+@layer base {
+  html {
+    color-scheme: dark;
+    /* Stops iOS Safari from bouncing the whole board while a modal is open. */
+    overscroll-behavior-y: none;
+    -webkit-text-size-adjust: 100%;
+  }
 
-  --color-sc: #f5c518;
-  --color-medical: #ef3b3b;
-  --color-tow: #f5811f;
-  --color-marshal: #3b82f6;
-  --color-clear: #22c55e;
+  body {
+    background: var(--color-ops-bg);
+    color: var(--color-ops-text);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Controls inherit the interface face instead of falling back to the UA's,
+   * which is what made selects and date inputs on the Log page look like they
+   * belonged to a different app. */
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Numbers that sit in a column — call ids, elapsed time, coordinates — line
+   * up by default wherever the mono face is used. */
+  .font-mono,
+  [class*="tabular-nums"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-ops-accent) 40%, transparent);
+    color: var(--color-ops-text);
+  }
+
+  /* A dark board with a bright default scrollbar is a white stripe down the
+   * side of every panel. */
+  * {
+    scrollbar-color: var(--color-ops-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-ops-strong);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ops-control);
+    background-clip: content-box;
+  }
 }
 
-html {
-  color-scheme: dark;
-  /* Stops iOS Safari from bouncing the whole board while a modal is open. */
-  overscroll-behavior-y: none;
+/**
+ * The interface transition.
+ *
+ * Tailwind's `transition-colors` includes `outline-color`, which turns out to
+ * matter: a focus ring appears by switching `outline-style` from none to solid,
+ * and Chrome then tries to animate `outline-color` away from `currentColor` and
+ * never arrives. The ring rendered in whatever colour the element's text
+ * happened to be — muted grey on a nav link — instead of the ring token.
+ *
+ * Excluding it fixes that and is the right behaviour anyway: focus feedback
+ * should be instant, not faded in over 120ms.
+ *
+ * The duration and easing come with it, so a component asks for "the interface
+ * transition" rather than restating the tokens each time. `duration-*` after it
+ * still wins, for the rare thing that needs longer.
+ */
+@utility transition-ui {
+  transition-property: color, background-color, border-color, fill, stroke,
+    opacity, filter, box-shadow;
+  transition-timing-function: var(--ease-out-quart);
+  transition-duration: var(--dur-fast);
 }
 
-body {
-  background: var(--color-ops-bg);
-  color: var(--color-ops-text);
-  -webkit-tap-highlight-color: transparent;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
+@layer components {
+  /**
+   * The one page gutter.
+   *
+   * Every band that spans the window — header, nav, race banner, board, the
+   * pinned deploy bar — lines its content up on this, so the wordmark, the
+   * first call card and the first deploy button share a left edge all the way
+   * down the page.
+   *
+   * Wider than the old `max-w-6xl`: this is a control surface on a desk
+   * monitor, and 1152px left a third of a 1440 screen empty while the units
+   * panel was squeezed to 300.
+   */
+  .ops-container {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 88rem; /* 1408 */
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .ops-container {
+      padding-inline: 1.5rem;
+    }
+  }
+}
+
+/**
+ * Keyboard focus.
+ *
+ * Deliberately unlayered so it outranks every Tailwind utility, `outline-none`
+ * included. A control that can be reached by Tab shows where it is, and no
+ * component gets to opt out of that.
+ *
+ * `:focus-visible` rather than `:focus`, so a finger tap does not leave a ring
+ * behind on a board that is mostly used by touch.
+ */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ops-ring);
+  outline-offset: 2px;
+}
+
+/* Inside a scroller the offset ring gets clipped by the container edge, so
+ * these draw the ring inward instead. */
+:where(input, textarea, select):focus-visible {
+  outline-offset: -1px;
 }
 
 /* Respect the iPhone home-indicator area under the bottom-pinned deploy bar. */
@@ -40,6 +151,8 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

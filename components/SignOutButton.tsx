@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Button } from "./ui/Button";
 
 export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
@@ -29,16 +30,17 @@ export function SignOutButton({ className }: { className?: string }) {
     router.refresh();
   }
 
+  // Leaving is not an action the board should advertise, so it stays an
+  // outline — but it is still a real 44px control, not the 32px afterthought
+  // it used to be.
   return (
-    <button
+    <Button
+      variant="outline"
       onClick={signOut}
       disabled={busy}
-      className={
-        className ??
-        "rounded-lg border border-ops-border px-3 py-2 text-sm font-medium text-ops-muted transition hover:text-ops-text"
-      }
+      className={className}
     >
       {busy ? "Signing out…" : "Sign Out"}
-    </button>
+    </Button>
   );
 }

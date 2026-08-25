@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IconButton } from "../ui/Button";
+import { FitIcon, MinusIcon, PlusIcon } from "../ui/icons";
+import { MAP_INK } from "./palette";
 import { CANVAS_W, canvasHeight, pathD } from "@/lib/map";
 import type { MapMarker, MapPoint, Track } from "@/lib/types";
 
@@ -302,7 +305,7 @@ export function MapCanvas({
   const d = pathD(points, isClosed, CANVAS_W, H);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-ops-border bg-ops-bg">
+    <div className="relative overflow-hidden rounded-md border border-ops-border bg-ops-bg">
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${CANVAS_W / view.scale} ${H / view.scale}`}
@@ -324,7 +327,7 @@ export function MapCanvas({
             <path
               d={`M ${CANVAS_W / 10} 0 L 0 0 0 ${CANVAS_W / 10}`}
               fill="none"
-              stroke="#262c36"
+              style={{ stroke: MAP_INK.grid }}
               strokeWidth="1"
             />
           </pattern>
@@ -349,7 +352,7 @@ export function MapCanvas({
             <path
               d={d}
               fill="none"
-              stroke="#08090c"
+              style={{ stroke: MAP_INK.casing }}
               strokeWidth={7}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -359,7 +362,7 @@ export function MapCanvas({
             <path
               d={d}
               fill="none"
-              stroke="#ff2d55"
+              style={{ stroke: MAP_INK.track }}
               strokeWidth={3}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -377,8 +380,10 @@ export function MapCanvas({
               y={p.y * H - 5 * k}
               width={10 * k}
               height={10 * k}
-              fill={i === 0 ? "#22c55e" : "#e8ecf3"}
-              stroke="#08090c"
+              style={{
+                fill: i === 0 ? MAP_INK.active : MAP_INK.vertex,
+                stroke: MAP_INK.casing,
+              }}
               strokeWidth={1.5 * k}
               className="cursor-pointer"
             />
@@ -391,7 +396,7 @@ export function MapCanvas({
               cy={highlight.y * H}
               r={18 * k}
               fill="none"
-              stroke="#22c55e"
+              style={{ stroke: MAP_INK.active }}
               strokeWidth={2.5 * k}
               opacity={0.7}
             />
@@ -399,8 +404,7 @@ export function MapCanvas({
               cx={highlight.x * CANVAS_W}
               cy={highlight.y * H}
               r={7 * k}
-              fill="#22c55e"
-              stroke="#08090c"
+              style={{ fill: MAP_INK.active, stroke: MAP_INK.casing }}
               strokeWidth={2 * k}
             />
           </g>
@@ -422,8 +426,10 @@ export function MapCanvas({
                 cx={cx}
                 cy={cy}
                 r={(selected ? 8 : 6) * k}
-                fill={selected ? "#22c55e" : "#ff2d55"}
-                stroke="#08090c"
+                style={{
+                  fill: selected ? MAP_INK.active : MAP_INK.pin,
+                  stroke: MAP_INK.casing,
+                }}
                 strokeWidth={2 * k}
               />
               <text
@@ -432,11 +438,13 @@ export function MapCanvas({
                 textAnchor="middle"
                 fontSize={17 * k}
                 fontWeight={700}
-                fill={selected ? "#22c55e" : "#e8ecf3"}
-                stroke="#08090c"
                 strokeWidth={4 * k}
                 paintOrder="stroke"
-                style={{ pointerEvents: "none" }}
+                style={{
+                  pointerEvents: "none",
+                  fill: selected ? MAP_INK.activeLabel : MAP_INK.label,
+                  stroke: MAP_INK.casing,
+                }}
               >
                 {m.name}
               </text>
@@ -445,36 +453,35 @@ export function MapCanvas({
         })}
       </svg>
 
-      <div className="absolute bottom-2 right-2 flex flex-col gap-1">
-        <ZoomButton label="+" onClick={() => zoomAt(1.5)} />
-        <ZoomButton label="−" onClick={() => zoomAt(1 / 1.5)} />
-        <ZoomButton
-          label="⤢"
+      {/* Laid out in a row rather than a column: three 44px controls stacked
+          vertically ate a third of the height of a map on a phone. Pinch and
+          wheel are still the primary way in — these are the fallback. */}
+      <div className="absolute right-2 bottom-2 flex gap-1 rounded-md border border-ops-border bg-ops-surface/85 p-1 backdrop-blur-md">
+        <IconButton
+          label="Zoom in"
+          size="sm"
+          variant="ghost"
+          onClick={() => zoomAt(1.5)}
+        >
+          <PlusIcon size={18} />
+        </IconButton>
+        <IconButton
+          label="Zoom out"
+          size="sm"
+          variant="ghost"
+          onClick={() => zoomAt(1 / 1.5)}
+        >
+          <MinusIcon size={18} />
+        </IconButton>
+        <IconButton
+          label="Fit"
+          size="sm"
+          variant="ghost"
           onClick={() => apply({ x: 0, y: 0, scale: 1 })}
-          title="Fit"
-        />
+        >
+          <FitIcon size={18} />
+        </IconButton>
       </div>
     </div>
-  );
-}
-
-function ZoomButton({
-  label,
-  onClick,
-  title,
-}: {
-  label: string;
-  onClick: () => void;
-  title?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      className="h-8 w-8 rounded-lg border border-ops-border bg-ops-surface/90 text-sm font-bold text-ops-muted backdrop-blur transition active:scale-95 hover:text-ops-text"
-    >
-      {label}
-    </button>
   );
 }

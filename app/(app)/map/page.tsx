@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { useOps } from "@/components/OpsProvider";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { MapEditor } from "@/components/map/MapEditor";
+import { ToggleChip } from "@/components/ui/Chip";
+import { EmptyState, Panel, PanelHeader, SectionHeader, Skeleton } from "@/components/ui/Surface";
 import { canEditMap } from "@/lib/permissions";
+import { HUE } from "@/lib/tone";
 
 export default function MapPage() {
   const { me, ready } = useOps();
@@ -12,17 +15,17 @@ export default function MapPage() {
 
   return (
     <div className="space-y-3 pb-4">
-      <div className="flex items-baseline justify-between px-1">
-        <h1 className="text-sm font-bold uppercase tracking-wider text-ops-muted">
-          Track Map
-        </h1>
-        <span className="text-xs text-ops-muted">
-          {editable ? "Editor" : "View only"}
-        </span>
-      </div>
+      <SectionHeader
+        title="Track Map"
+        aside={
+          <span className="font-mono text-xs text-ops-dim">
+            {editable ? "Editor" : "View only"}
+          </span>
+        }
+      />
 
       {!ready ? (
-        <div className="h-[50dvh] animate-pulse rounded-2xl border border-ops-border bg-ops-surface" />
+        <Skeleton className="h-[50dvh]" />
       ) : editable ? (
         <MapEditor />
       ) : (
@@ -49,12 +52,10 @@ function MapViewer() {
 
   if (!track) {
     return (
-      <div className="rounded-2xl border border-dashed border-ops-border py-12 text-center">
-        <p className="text-sm font-semibold text-ops-muted">No map yet</p>
-        <p className="mt-1 text-xs text-ops-muted">
-          Race control sets the track map up from this page.
-        </p>
-      </div>
+      <EmptyState
+        title="No map yet"
+        hint="Race control sets the track map up from this page."
+      />
     );
   }
 
@@ -63,25 +64,22 @@ function MapViewer() {
       {tracks.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
           {tracks.map((t) => (
-            <button
+            <ToggleChip
               key={t.id}
+              size="sm"
+              selected={t.id === shownTrackId}
               onClick={() => {
                 setShownTrackId(t.id);
                 setSelectedId(null);
               }}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95 ${
-                t.id === shownTrackId
-                  ? "bg-ops-accent/20 text-ops-accent"
-                  : "border border-ops-border text-ops-muted"
-              }`}
             >
               {t.name}
               {t.id === activeTrackId && (
-                <span className="rounded bg-clear/20 px-1.5 py-0.5 text-[10px] text-clear">
+                <span className="rounded-xs border border-clear/30 bg-clear/15 px-1.5 py-0.5 text-2xs font-bold text-clear-fg">
                   ACTIVE
                 </span>
               )}
-            </button>
+            </ToggleChip>
           ))}
         </div>
       )}
@@ -95,27 +93,25 @@ function MapViewer() {
       />
 
       {markers.length > 0 && (
-        <div className="rounded-2xl border border-ops-border bg-ops-surface">
-          <h2 className="border-b border-ops-border px-3.5 py-2.5 text-sm font-bold">
-            Locations
-          </h2>
+        <Panel flush>
+          <PanelHeader title="Locations" />
           <ul className="flex flex-wrap gap-1.5 p-2.5">
             {markers.map((m) => (
               <li key={m.id}>
-                <button
-                  onClick={() => setSelectedId((id) => (id === m.id ? null : m.id))}
-                  className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition active:scale-95 ${
-                    m.id === selectedId
-                      ? "bg-clear/20 text-clear"
-                      : "border border-ops-border text-ops-muted"
-                  }`}
+                <ToggleChip
+                  size="sm"
+                  selected={m.id === selectedId}
+                  tone={HUE.success}
+                  onClick={() =>
+                    setSelectedId((id) => (id === m.id ? null : m.id))
+                  }
                 >
                   {m.name}
-                </button>
+                </ToggleChip>
               </li>
             ))}
           </ul>
-        </div>
+        </Panel>
       )}
     </div>
   );

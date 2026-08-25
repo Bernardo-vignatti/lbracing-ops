@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { MapCanvas } from "./MapCanvas";
 import { useOps } from "../OpsProvider";
+import { Button } from "../ui/Button";
+import { Dot, ToggleChip } from "../ui/Chip";
+import { Input } from "../ui/Field";
+import { EmptyState, Panel, PanelHeader } from "../ui/Surface";
+import { ChevronIcon } from "../ui/icons";
 import { measureAspect } from "@/lib/map";
+import { HUE } from "@/lib/tone";
 import type { MapMarker, MapPoint } from "@/lib/types";
 
 type Mode = "view" | "path" | "markers";
@@ -169,37 +175,36 @@ export function MapEditor() {
   return (
     <div className="space-y-3">
       {/* Which circuit */}
-      <div className="rounded-2xl border border-ops-border bg-ops-surface p-2.5">
+      <Panel className="p-2.5">
         <div className="flex flex-wrap gap-1.5">
           {tracks.map((t) => (
-            <button
+            <ToggleChip
               key={t.id}
+              size="sm"
+              selected={t.id === selectedTrackId}
               onClick={() => switchTrack(t.id)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95 ${
-                t.id === selectedTrackId
-                  ? "bg-ops-accent/20 text-ops-accent"
-                  : "border border-ops-border text-ops-muted"
-              }`}
             >
               {t.name}
               {t.id === activeTrackId && (
-                <span className="rounded bg-clear/20 px-1.5 py-0.5 text-[10px] text-clear">
+                <span className="rounded-xs border border-clear/30 bg-clear/15 px-1.5 py-0.5 text-2xs font-bold text-clear-fg">
                   ACTIVE
                 </span>
               )}
-            </button>
+            </ToggleChip>
           ))}
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={newTrack}
-            className="rounded-lg border border-dashed border-ops-border px-3 py-2 text-xs font-bold text-ops-muted transition active:scale-95 hover:text-ops-text"
+            className="border-dashed"
           >
             + New track
-          </button>
+          </Button>
         </div>
 
         {track && (
-          <div className="mt-2.5 flex flex-wrap gap-2 border-t border-ops-border pt-2.5">
-            <input
+          <div className="mt-2.5 flex flex-wrap gap-2 border-t border-ops-line pt-2.5">
+            <Input
               key={track.id}
               defaultValue={track.name}
               onBlur={(e) => {
@@ -207,80 +212,84 @@ export function MapEditor() {
                 if (v && v !== track.name) updateTrack(track.id, { name: v });
               }}
               placeholder="Track name"
-              className="min-w-0 flex-1 rounded-lg border border-ops-border bg-ops-bg px-3 py-2 text-sm outline-none focus:border-ops-accent"
+              className="min-w-0 flex-1"
             />
 
             {track.id !== activeTrackId && (
-              <button
+              <Button
+                variant="tone"
+                tone={HUE.success}
                 onClick={() => setActiveTrack(track.id)}
-                className="shrink-0 rounded-lg bg-clear/20 px-3 py-2 text-xs font-bold text-clear transition active:scale-95"
+                className="shrink-0"
               >
                 Set as active
-              </button>
+              </Button>
             )}
 
             {confirmingDelete ? (
               <>
-                <button
+                <Button
+                  variant="danger"
                   onClick={() => {
                     deleteTrack(track.id);
                     setConfirmingDelete(false);
                     setSelectedTrackId(null);
                   }}
-                  className="shrink-0 rounded-lg bg-medical/20 px-3 py-2 text-xs font-bold text-medical"
+                  className="shrink-0"
                 >
                   Delete + pins
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
                   onClick={() => setConfirmingDelete(false)}
-                  className="shrink-0 rounded-lg border border-ops-border px-3 py-2 text-xs font-bold text-ops-muted"
+                  className="shrink-0"
                 >
                   Cancel
-                </button>
+                </Button>
               </>
             ) : (
-              <button
+              <Button
+                variant="outline"
                 onClick={() => setConfirmingDelete(true)}
-                className="shrink-0 rounded-lg border border-ops-border px-3 py-2 text-xs font-bold text-ops-muted transition hover:text-medical"
+                className="shrink-0 enabled:hover:border-medical/50 enabled:hover:text-medical-fg"
               >
                 Delete
-              </button>
+              </Button>
             )}
           </div>
         )}
-      </div>
+      </Panel>
 
       {!track ? (
-        <div className="rounded-2xl border border-dashed border-ops-border py-12 text-center">
-          <p className="text-sm font-semibold text-ops-muted">No tracks yet</p>
-          <p className="mt-1 text-xs text-ops-muted">
-            Create one above, then set a background image and start drawing.
-          </p>
-        </div>
+        <EmptyState
+          title="No tracks yet"
+          hint="Create one above, then set a background image and start drawing."
+        />
       ) : (
         <>
-          {/* Mode switch */}
-          <div className="flex flex-wrap gap-1.5">
+          {/* Mode switch. The hint below it changes with the mode, so it sits
+              in a tinted strip rather than as loose grey text — it is the
+              instruction for what the next tap on the map will do. */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {MODES.map((m) => (
-              <button
+              <ToggleChip
                 key={m.id}
+                size="sm"
+                selected={mode === m.id}
                 onClick={() => enterMode(m.id)}
-                className={`rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95 ${
-                  mode === m.id
-                    ? "bg-ops-accent/20 text-ops-accent"
-                    : "border border-ops-border text-ops-muted"
-                }`}
               >
                 {m.label}
-              </button>
+              </ToggleChip>
             ))}
-            <span className="ml-auto self-center text-[11px] text-ops-muted">
+            <span className="ml-auto self-center font-mono text-2xs tabular-nums text-ops-dim">
               {markers.length} pin{markers.length === 1 ? "" : "s"} ·{" "}
               {(draft ?? track.path).length} corners
             </span>
           </div>
 
-          <p className="px-1 text-xs text-ops-muted">{activeHint}</p>
+          <p className="rounded-sm border border-ops-line bg-ops-surface px-3 py-2 text-xs text-ops-muted">
+            {activeHint}
+          </p>
 
           <MapCanvas
             track={track}
@@ -309,82 +318,88 @@ export function MapEditor() {
 
           {/* Naming a freshly dropped pin */}
           {pendingPin && (
-            <div className="flex gap-2 rounded-xl border border-ops-border bg-ops-surface p-2.5">
-              <input
+            <Panel className="flex gap-2 p-2.5">
+              <Input
                 autoFocus
                 value={pinName}
                 onChange={(e) => setPinName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && confirmPin()}
                 placeholder="Name this pin — e.g. Turn 3"
-                className="min-w-0 flex-1 rounded-lg border border-ops-border bg-ops-bg px-3 py-2.5 text-sm outline-none focus:border-ops-accent"
+                className="min-w-0 flex-1"
               />
-              <button
+              <Button
+                variant="tone"
+                tone={HUE.success}
                 onClick={confirmPin}
                 disabled={!pinName.trim()}
-                className="shrink-0 rounded-lg bg-clear/20 px-3 py-2.5 text-xs font-bold text-clear disabled:opacity-40"
+                className="shrink-0"
               >
                 Add
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => setPendingPin(null)}
-                className="shrink-0 rounded-lg border border-ops-border px-3 py-2.5 text-xs font-bold text-ops-muted"
+                className="shrink-0"
               >
                 Cancel
-              </button>
-            </div>
+              </Button>
+            </Panel>
           )}
 
           {/* Track path controls */}
           {mode === "path" && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-ops-border bg-ops-surface p-2.5">
-              <button
+            <Panel className="flex flex-wrap items-center gap-1.5 p-2.5">
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setDraft((d) => (d ?? []).slice(0, -1))}
                 disabled={!draft?.length}
-                className="rounded-lg border border-ops-border px-3 py-2 text-xs font-bold text-ops-muted disabled:opacity-40"
               >
                 Undo point
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setDraft([])}
                 disabled={!draft?.length}
-                className="rounded-lg border border-ops-border px-3 py-2 text-xs font-bold text-ops-muted disabled:opacity-40"
               >
                 Clear
-              </button>
-              <button
+              </Button>
+              <ToggleChip
+                size="sm"
+                selected={draftClosed}
+                tone={HUE.info}
                 onClick={() => setDraftClosed((c) => !c)}
-                className={`rounded-lg px-3 py-2 text-xs font-bold ${
-                  draftClosed
-                    ? "bg-marshal/20 text-marshal"
-                    : "border border-ops-border text-ops-muted"
-                }`}
               >
                 {draftClosed ? "Closed loop" : "Open line"}
-              </button>
+              </ToggleChip>
 
               <div className="ml-auto flex gap-1.5">
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setDraft(null)}
                   disabled={!dirty}
-                  className="rounded-lg border border-ops-border px-3 py-2 text-xs font-bold text-ops-muted disabled:opacity-40"
                 >
                   Discard
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="tone"
+                  tone={HUE.success}
+                  size="sm"
                   onClick={savePath}
                   disabled={!dirty || saving}
-                  className="rounded-lg bg-clear/20 px-3 py-2 text-xs font-bold text-clear disabled:opacity-40"
                 >
                   {saving ? "Saving…" : "Save track"}
-                </button>
+                </Button>
               </div>
-            </div>
+            </Panel>
           )}
 
           {/* Selected pin */}
           {selected && (
-            <div className="flex gap-2 rounded-xl border border-ops-border bg-ops-surface p-2.5">
-              <input
+            <Panel className="flex gap-2 p-2.5">
+              <Input
                 key={selected.id}
                 defaultValue={selected.name}
                 onBlur={(e) => {
@@ -392,65 +407,76 @@ export function MapEditor() {
                   if (v && v !== selected.name)
                     updateMarker(selected.id, { name: v });
                 }}
-                className="min-w-0 flex-1 rounded-lg border border-ops-border bg-ops-bg px-3 py-2.5 text-sm outline-none focus:border-ops-accent"
+                className="min-w-0 flex-1"
               />
-              <button
+              <Button
+                variant="danger"
                 onClick={() => {
                   deleteMarker(selected.id);
                   setSelectedId(null);
                 }}
-                className="shrink-0 rounded-lg bg-medical/20 px-3 py-2.5 text-xs font-bold text-medical"
+                className="shrink-0"
               >
                 Delete pin
-              </button>
-            </div>
+              </Button>
+            </Panel>
           )}
 
           {/* Background image */}
-          <details className="rounded-2xl border border-ops-border bg-ops-surface">
-            <summary className="cursor-pointer px-3.5 py-3 text-sm font-bold">
+          <Panel as="details" flush className="group">
+            {/* `list-none` drops the platform triangle, so the chevron has to
+                put the affordance back — a summary with no marker at all reads
+                as a heading nobody thinks to press. */}
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm font-semibold text-ops-text transition-ui hover:bg-ops-raised/60">
               Background image
+              <ChevronIcon
+                size={16}
+                className="text-ops-dim transition-transform duration-[var(--dur-base)] group-open:rotate-90"
+              />
             </summary>
-            <div className="space-y-2.5 border-t border-ops-border p-3.5">
-              <p className="text-xs leading-relaxed text-ops-muted">
+            <div className="space-y-2.5 border-t border-ops-line p-3">
+              <p className="max-w-[70ch] text-xs leading-relaxed text-ops-muted">
                 The track photo or city map everything is drawn on. Pins and the
                 track line are stored as fractions of it, so replacing this image
                 with a bigger version of the same map keeps everything in place.
               </p>
 
               <div className="flex gap-2">
-                <input
+                <Input
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="Paste an image URL"
-                  className="min-w-0 flex-1 rounded-lg border border-ops-border bg-ops-bg px-3 py-2.5 text-sm outline-none focus:border-ops-accent"
+                  className="min-w-0 flex-1"
                 />
-                <button
+                <Button
+                  variant="outline"
                   onClick={() => useImage(imageUrl)}
                   disabled={!imageUrl.trim() || busyImage}
-                  className="shrink-0 rounded-lg border border-ops-border px-3 py-2.5 text-xs font-bold text-ops-muted disabled:opacity-40"
+                  className="shrink-0"
                 >
                   Use
-                </button>
+                </Button>
               </div>
 
               <div className="flex gap-2">
-                <button
+                <Button
+                  variant="outline"
                   onClick={() => fileInput.current?.click()}
                   disabled={busyImage}
-                  className="flex-1 rounded-lg border border-ops-border px-3 py-2.5 text-xs font-bold text-ops-muted disabled:opacity-40"
+                  className="flex-1"
                 >
                   {busyImage ? "Working…" : "Upload image"}
-                </button>
+                </Button>
                 {track.image_url && (
-                  <button
+                  <Button
+                    variant="outline"
                     onClick={() =>
                       updateTrack(track.id, { image_url: null, aspect: 1 })
                     }
-                    className="shrink-0 rounded-lg border border-ops-border px-3 py-2.5 text-xs font-bold text-ops-muted transition hover:text-medical"
+                    className="shrink-0 enabled:hover:border-medical/50 enabled:hover:text-medical-fg"
                   >
                     Remove
-                  </button>
+                  </Button>
                 )}
                 <input
                   ref={fileInput}
@@ -462,20 +488,25 @@ export function MapEditor() {
               </div>
 
               {track.image_url && (
-                <p className="truncate text-[11px] text-ops-muted">
+                <p className="truncate font-mono text-2xs text-ops-dim">
                   {track.image_url}
                 </p>
               )}
             </div>
-          </details>
+          </Panel>
 
           {/* All pins */}
           {markers.length > 0 && (
-            <div className="rounded-2xl border border-ops-border bg-ops-surface">
-              <h2 className="border-b border-ops-border px-3.5 py-2.5 text-sm font-bold">
-                Pins
-              </h2>
-              <ul className="p-2">
+            <Panel flush>
+              <PanelHeader
+                title="Pins"
+                aside={
+                  <span className="font-mono text-xs tabular-nums text-ops-muted">
+                    {markers.length}
+                  </span>
+                }
+              />
+              <ul className="p-1.5">
                 {markers.map((m) => (
                   <li key={m.id}>
                     <button
@@ -483,22 +514,27 @@ export function MapEditor() {
                         setMode("markers");
                         setSelectedId(m.id);
                       }}
-                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left transition ${
-                        m.id === selectedId ? "bg-ops-raised" : ""
-                      }`}
+                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2.5
+                        text-left transition-ui ${
+                          m.id === selectedId
+                            ? "bg-ops-raised text-ops-text"
+                            : "hover:bg-ops-raised/60"
+                        }`}
                     >
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-ops-accent" />
+                      <Dot
+                        color={m.id === selectedId ? HUE.success : HUE.brand}
+                      />
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                         {m.name}
                       </span>
-                      <span className="shrink-0 text-[11px] tabular-nums text-ops-muted">
+                      <span className="shrink-0 font-mono text-2xs tabular-nums text-ops-dim">
                         {Math.round(m.x * 100)}, {Math.round(m.y * 100)}
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
-            </div>
+            </Panel>
           )}
         </>
       )}

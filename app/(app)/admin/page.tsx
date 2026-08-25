@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 import { useOps } from "@/components/OpsProvider";
+import { Button } from "@/components/ui/Button";
+import { Pill } from "@/components/ui/Chip";
+import { Input } from "@/components/ui/Field";
+import { EmptyState, SectionHeader } from "@/components/ui/Surface";
 import { ROLE_LABELS } from "@/lib/constants";
 import { unitName } from "@/lib/format";
+import { HUE } from "@/lib/tone";
 import type { Profile, Role } from "@/lib/types";
 
 const ASSIGNABLE: Role[] = ["staff", "tss", "rrt", "admin"];
@@ -15,23 +20,16 @@ export default function AdminPage() {
   const active = profiles.filter((p) => p.role !== "pending");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <section>
-        <div className="mb-2 flex items-baseline justify-between px-1">
-          <h1 className="text-sm font-bold uppercase tracking-wider text-ops-muted">
-            Pending Approval
-          </h1>
-          <span className="text-sm tabular-nums text-ops-muted">
-            {pending.length}
-          </span>
+        <div className="mb-2">
+          <SectionHeader title="Pending Approval" count={pending.length} />
         </div>
 
         {pending.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-ops-border py-8 text-center text-sm text-ops-muted">
-            No one is waiting.
-          </div>
+          <EmptyState title="No one is waiting." />
         ) : (
-          <ul className="space-y-2">
+          <ul className="grid gap-2 lg:grid-cols-2">
             {pending.map((p) => (
               <UserRow key={p.id} profile={p} isMe={p.id === me?.id} />
             ))}
@@ -40,22 +38,17 @@ export default function AdminPage() {
       </section>
 
       <section>
-        <div className="mb-2 flex items-baseline justify-between px-1">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-ops-muted">
-            Team
-          </h2>
-          <span className="text-sm tabular-nums text-ops-muted">
-            {active.length}
-          </span>
+        <div className="mb-2">
+          <SectionHeader title="Team" count={active.length} level={2} />
         </div>
-        <ul className="space-y-2">
+        <ul className="grid gap-2 lg:grid-cols-2">
           {active.map((p) => (
             <UserRow key={p.id} profile={p} isMe={p.id === me?.id} />
           ))}
         </ul>
       </section>
 
-      <p className="px-1 pb-4 text-xs leading-relaxed text-ops-muted">
+      <p className="max-w-[70ch] px-1 pb-4 text-xs leading-relaxed text-ops-dim">
         Removing a user deletes their profile and revokes all access, but their
         login still exists in Supabase. To delete the account itself, go to
         Authentication → Users in the Supabase dashboard.
@@ -70,52 +63,58 @@ function UserRow({ profile, isMe }: { profile: Profile; isMe: boolean }) {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <li className="rounded-2xl border border-ops-border bg-ops-surface p-3.5">
+    <li
+      className={`rounded-lg border bg-ops-surface p-3 transition-ui ${
+          // Someone waiting on you is a task, not a row — the card carries the
+          // same amber the board uses for "open and unattended".
+          profile.role === "pending"
+            ? "border-sc/40 hover:border-sc/60"
+            : "border-ops-border hover:border-ops-strong"
+        }`}
+    >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">
+          <p className="truncate text-sm font-bold tracking-tight">
             {unitName(profile)}
-            {isMe && <span className="ml-1.5 text-xs text-ops-accent">you</span>}
+            {isMe && (
+              <span className="ml-1.5 text-xs font-semibold text-ops-accent-fg">
+                you
+              </span>
+            )}
           </p>
-          <p className="truncate text-xs text-ops-muted">{profile.email}</p>
+          <p className="truncate font-mono text-xs text-ops-dim">
+            {profile.email}
+          </p>
         </div>
-        <span
-          className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ${
-            profile.role === "pending"
-              ? "bg-sc/20 text-sc"
-              : "bg-ops-raised text-ops-muted"
-          }`}
-        >
+        <Pill tone={profile.role === "pending" ? HUE.caution : HUE.neutral}>
           {ROLE_LABELS[profile.role]}
-        </span>
+        </Pill>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {ASSIGNABLE.map((r) => (
-          <button
+          <Button
             key={r}
+            variant={profile.role === r ? "tone" : "outline"}
+            tone={HUE.success}
+            size="sm"
             onClick={() => updateProfile(profile.id, { role: r })}
             disabled={profile.role === r || isMe}
-            className={`rounded-lg px-2.5 py-2 text-xs font-bold transition active:scale-95 disabled:cursor-not-allowed ${
-              profile.role === r
-                ? "bg-clear/20 text-clear"
-                : "border border-ops-border text-ops-muted disabled:opacity-40"
-            }`}
           >
             {ROLE_LABELS[r]}
-          </button>
+          </Button>
         ))}
       </div>
 
       {isMe && (
-        <p className="mt-2 text-xs text-ops-muted">
+        <p className="mt-2 text-xs leading-relaxed text-ops-dim">
           You can&apos;t change your own role — that&apos;s how an admin locks
           themselves out. Another admin has to do it.
         </p>
       )}
 
-      <div className="mt-2 flex gap-2">
-        <input
+      <div className="mt-2.5 flex gap-2">
+        <Input
           value={callsign}
           onChange={(e) => setCallsign(e.target.value)}
           onBlur={() => {
@@ -125,32 +124,35 @@ function UserRow({ profile, isMe }: { profile: Profile; isMe: boolean }) {
             }
           }}
           placeholder="Callsign"
-          className="min-w-0 flex-1 rounded-lg border border-ops-border bg-ops-bg px-3 py-2 text-sm outline-none focus:border-ops-accent"
+          className="min-w-0 flex-1"
         />
 
         {!isMe &&
           (confirming ? (
             <>
-              <button
+              <Button
+                variant="danger"
                 onClick={() => deleteProfile(profile.id)}
-                className="shrink-0 rounded-lg bg-medical/20 px-3 py-2 text-xs font-bold text-medical"
+                className="shrink-0"
               >
                 Confirm
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => setConfirming(false)}
-                className="shrink-0 rounded-lg border border-ops-border px-3 py-2 text-xs font-bold text-ops-muted"
+                className="shrink-0"
               >
                 Cancel
-              </button>
+              </Button>
             </>
           ) : (
-            <button
+            <Button
+              variant="outline"
               onClick={() => setConfirming(true)}
-              className="shrink-0 rounded-lg border border-ops-border px-3 py-2 text-xs font-bold text-ops-muted transition hover:text-medical"
+              className="shrink-0 enabled:hover:border-medical/50 enabled:hover:text-medical-fg"
             >
               Remove
-            </button>
+            </Button>
           ))}
       </div>
     </li>

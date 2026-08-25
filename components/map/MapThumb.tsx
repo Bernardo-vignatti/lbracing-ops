@@ -1,5 +1,6 @@
 "use client";
 
+import { MAP_INK } from "./palette";
 import { CANVAS_W, canvasHeight, pathD } from "@/lib/map";
 import type { MapMarker, MapPoint, Track } from "@/lib/types";
 
@@ -48,7 +49,7 @@ export function MapThumb({
       viewBox={`${x} ${y} ${w} ${h}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      className={`w-full rounded-lg border border-ops-border bg-ops-bg ${className}`}
+      className={`w-full rounded-sm border border-ops-border bg-ops-bg ${className}`}
     >
       {track.image_url && (
         <image
@@ -66,7 +67,7 @@ export function MapThumb({
           <path
             d={d}
             fill="none"
-            stroke="#08090c"
+            style={{ stroke: MAP_INK.casing }}
             strokeWidth={6}
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
@@ -75,7 +76,7 @@ export function MapThumb({
           <path
             d={d}
             fill="none"
-            stroke="#ff2d55"
+            style={{ stroke: MAP_INK.track }}
             strokeWidth={2.5}
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
@@ -89,8 +90,7 @@ export function MapThumb({
           cx={m.x * CANVAS_W}
           cy={m.y * H}
           r={4 * k}
-          fill="#ff2d55"
-          stroke="#08090c"
+          style={{ fill: MAP_INK.pin, stroke: MAP_INK.casing }}
           strokeWidth={1.5 * k}
           opacity={0.75}
         />
@@ -101,16 +101,15 @@ export function MapThumb({
         cy={point.y * H}
         r={16 * k}
         fill="none"
-        stroke="#22c55e"
+        style={{ stroke: MAP_INK.active }}
         strokeWidth={2.5 * k}
-        className="animate-pulse"
+        className="animate-pulse-slow"
       />
       <circle
         cx={point.x * CANVAS_W}
         cy={point.y * H}
         r={7 * k}
-        fill="#22c55e"
-        stroke="#08090c"
+        style={{ fill: MAP_INK.active, stroke: MAP_INK.casing }}
         strokeWidth={2 * k}
       />
     </svg>

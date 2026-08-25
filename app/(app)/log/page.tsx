@@ -2,8 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { useOps } from "@/components/OpsProvider";
+import { Button } from "@/components/ui/Button";
+import { Tag } from "@/components/ui/Chip";
+import { Field, Input, Select } from "@/components/ui/Field";
+import { EmptyState, Panel, SectionHeader } from "@/components/ui/Surface";
 import { CALL_STATUSES, INCIDENT_TYPES, TEAMS } from "@/lib/constants";
 import { dateTime, duration, unitName } from "@/lib/format";
+import { tone } from "@/lib/tone";
 import type { IncidentType, Role } from "@/lib/types";
 
 export default function LogPage() {
@@ -38,59 +43,74 @@ export default function LogPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-baseline justify-between px-1">
-        <h1 className="text-sm font-bold uppercase tracking-wider text-ops-muted">
-          Incident Log
-        </h1>
-        <span className="text-sm tabular-nums text-ops-muted">
-          {filtered.length}
-        </span>
-      </div>
+      <SectionHeader title="Incident Log" count={filtered.length} />
 
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-ops-border bg-ops-surface p-3 sm:grid-cols-4">
-        <Select
-          label="Type"
-          value={type}
-          onChange={(v) => setType(v as IncidentType | "all")}
-          options={[
-            { value: "all", label: "All types" },
-            ...(Object.keys(INCIDENT_TYPES) as IncidentType[]).map((t) => ({
-              value: t,
-              label: INCIDENT_TYPES[t].label,
-            })),
-          ]}
-        />
-        <Select
-          label="Team"
-          value={team}
-          onChange={(v) => setTeam(v as Role | "all")}
-          options={[
-            { value: "all", label: "All teams" },
-            ...TEAMS.map((t) => ({ value: t.role, label: t.label })),
-          ]}
-        />
-        <DateField label="From" value={from} onChange={setFrom} />
-        <DateField label="To" value={to} onChange={setTo} />
+      <Panel className="p-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <Field label="Type">
+            <Select
+              value={type}
+              onChange={(e) => setType(e.target.value as IncidentType | "all")}
+            >
+              <option value="all">All types</option>
+              {(Object.keys(INCIDENT_TYPES) as IncidentType[]).map((t) => (
+                <option key={t} value={t}>
+                  {INCIDENT_TYPES[t].label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field label="Team">
+            <Select
+              value={team}
+              onChange={(e) => setTeam(e.target.value as Role | "all")}
+            >
+              <option value="all">All teams</option>
+              {TEAMS.map((t) => (
+                <option key={t.role} value={t.role}>
+                  {t.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+
+          <Field label="From">
+            <Input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </Field>
+
+          <Field label="To">
+            <Input
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </Field>
+        </div>
 
         {clearable && (
-          <button
+          <Button
+            variant="ghost"
+            size="block"
             onClick={() => {
               setType("all");
               setTeam("all");
               setFrom("");
               setTo("");
             }}
-            className="col-span-2 rounded-lg border border-ops-border py-2 text-xs font-semibold text-ops-muted transition hover:text-ops-text sm:col-span-4"
+            className="mt-2.5 text-xs"
           >
             Clear filters
-          </button>
+          </Button>
         )}
-      </div>
+      </Panel>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-ops-border py-12 text-center text-sm text-ops-muted">
-          No closed calls match these filters.
-        </div>
+        <EmptyState title="No closed calls match these filters." />
       ) : (
         <ul className="space-y-2">
           {filtered.map((c) => {
@@ -101,52 +121,51 @@ export default function LogPage() {
             return (
               <li
                 key={c.id}
-                className="rounded-2xl border border-ops-border bg-ops-surface px-3.5 py-3"
-                style={{ borderLeft: `4px solid ${meta.color}` }}
+                className="rounded-lg border border-ops-border bg-ops-surface px-3 py-3
+                  transition-ui hover:border-ops-strong"
+                style={{ ...tone(meta.color), borderLeft: `4px solid ${meta.color}` }}
               >
-                <div className="flex items-center gap-3">
-                  <span className="shrink-0 text-base font-black tabular-nums text-ops-muted">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 shrink-0 font-mono text-sm font-bold tabular-nums text-ops-muted">
                     #{c.id}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span
-                      className="block truncate text-xs font-black tracking-tight"
-                      style={{ color: meta.color }}
-                    >
+                    <span className="block truncate text-2xs font-black tracking-widest uppercase text-[var(--tone-fg)]">
                       {meta.short}
                     </span>
-                    <span className="block truncate text-sm">
+                    <span className="mt-0.5 block truncate text-sm font-semibold text-ops-text">
                       {c.location || "Unspecified"}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block text-xs tabular-nums text-ops-muted">
+                    <span className="block font-mono text-2xs tabular-nums text-ops-dim">
                       {dateTime(c.created_at)}
                     </span>
-                    <span className="block text-xs font-bold tabular-nums text-ops-text">
+                    {/* How long it ran is the number people scan this page for,
+                        so it is the one set in the primary ink. */}
+                    <span className="block font-mono text-sm font-bold tabular-nums text-ops-text">
                       {duration(c.created_at, c.closed_at)}
                     </span>
                   </span>
                 </div>
 
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-ops-muted">
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-2xs text-ops-dim">
                   <span
-                    className="rounded px-1.5 py-0.5 font-bold"
+                    className="rounded-xs border px-1.5 py-0.5 font-bold"
                     style={{
-                      background: `${CALL_STATUSES.closed.color}26`,
-                      color: CALL_STATUSES.closed.color,
+                      ...tone(CALL_STATUSES.closed.color),
+                      background: "var(--tone-tint)",
+                      borderColor: "var(--tone-edge)",
+                      color: "var(--tone-fg)",
                     }}
                   >
                     Closed
                   </span>
                   {units.length > 0 ? (
                     units.map((u) => (
-                      <span
-                        key={u.id}
-                        className="rounded bg-ops-raised px-1.5 py-0.5 font-semibold text-ops-text"
-                      >
+                      <Tag key={u.id} className="text-ops-text">
                         {unitName(u)}
-                      </span>
+                      </Tag>
                     ))
                   ) : (
                     <span>No units logged</span>
@@ -155,7 +174,9 @@ export default function LogPage() {
                 </div>
 
                 {c.notes && (
-                  <p className="mt-2 text-sm text-ops-muted">{c.notes}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-ops-muted">
+                    {c.notes}
+                  </p>
                 )}
               </li>
             );
@@ -163,60 +184,5 @@ export default function LogPage() {
         </ul>
       )}
     </div>
-  );
-}
-
-function Select({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ops-muted">
-        {label}
-      </span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-ops-border bg-ops-bg px-2.5 py-2 text-sm outline-none focus:border-ops-accent"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function DateField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-ops-muted">
-        {label}
-      </span>
-      <input
-        type="date"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-ops-border bg-ops-bg px-2.5 py-2 text-sm outline-none focus:border-ops-accent"
-      />
-    </label>
   );
 }
